@@ -79,7 +79,7 @@ function buildArticleDoc(article: ArchiveArticle, uid: string) {
     readMinutes: Math.min(180, Math.max(1, Math.round(article.readMinutes || 5))),
     featuredTier: article.featuredTier,
     excerpt: clampString(article.excerpt, 1200),
-    coverImage: clampString(article.coverImage, 2000),
+    coverImage: clampString(article.coverImage, 400_000),
     coverCaption: clampString(article.coverCaption, 600),
     triggerWarning: article.triggerWarning,
     divergence: article.divergence,
@@ -96,8 +96,8 @@ function buildArticleDoc(article: ArchiveArticle, uid: string) {
 
   if (article.caseNumber) raw.caseNumber = clampString(article.caseNumber, 80);
   if (typeof article.coverSensitive === 'boolean') raw.coverSensitive = article.coverSensitive;
-  if (article.coverVideoUrl) raw.coverVideoUrl = clampString(article.coverVideoUrl, 2000);
-  if (article.coverVideoPoster) raw.coverVideoPoster = clampString(article.coverVideoPoster, 2000);
+  if (article.coverVideoUrl) raw.coverVideoUrl = clampString(article.coverVideoUrl, 400_000);
+  if (article.coverVideoPoster) raw.coverVideoPoster = clampString(article.coverVideoPoster, 400_000);
   if (article.coverVideoCaption) raw.coverVideoCaption = clampString(article.coverVideoCaption, 600);
 
   return { safeId, docData: stripUndefinedDeep(raw) };
@@ -113,14 +113,14 @@ function buildCollectionDoc(collection: MemoryBankCollection, uid: string) {
     shortDescription: clampString(collection.shortDescription, 600),
     narrativeIntro: clampString(collection.narrativeIntro, 4000),
     coverType: collection.coverType,
-    coverImage: clampString(collection.coverImage, 2000),
+    coverImage: clampString(collection.coverImage, 400_000),
     items: (collection.items || []).slice(0, 60),
     updatedAt: clampString(collection.updatedAt || new Date().toISOString().slice(0, 10), 40),
     updatedBy: uid,
     serverUpdatedAt: serverTimestamp(),
   };
 
-  if (collection.coverVideoUrl) raw.coverVideoUrl = clampString(collection.coverVideoUrl, 2000);
+  if (collection.coverVideoUrl) raw.coverVideoUrl = clampString(collection.coverVideoUrl, 400_000);
   if (typeof collection.coverSensitive === 'boolean') raw.coverSensitive = collection.coverSensitive;
   if (collection.linkedArticleId) raw.linkedArticleId = clampString(collection.linkedArticleId, 128);
 
@@ -144,7 +144,7 @@ function buildTapeDoc(tape: OralHistoryTape, uid: string) {
   };
 
   if (tape.caseNumber) raw.caseNumber = clampString(tape.caseNumber, 80);
-  if (tape.audioUrl) raw.audioUrl = clampString(tape.audioUrl, 2000);
+  if (tape.audioUrl) raw.audioUrl = clampString(tape.audioUrl, 500_000);
   if (tape.linkedArticleId) raw.linkedArticleId = clampString(tape.linkedArticleId, 128);
   if (typeof tape.isCustom === 'boolean') raw.isCustom = tape.isCustom;
 
@@ -156,7 +156,7 @@ function buildMediaAssetDoc(asset: MediaAsset, uid: string) {
   const raw: Record<string, unknown> = {
     id: safeId,
     title: clampString(asset.title.trim() || 'Untitled Exhibit', 200),
-    url: clampString(asset.url, 2000),
+    url: clampString(asset.url, 400_000),
     caption: clampString(asset.caption, 600),
     exhibitCode: clampString(asset.exhibitCode || 'EXH', 40),
     sensitive: Boolean(asset.sensitive),

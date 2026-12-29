@@ -284,7 +284,7 @@ export function useArchiveStore() {
   // Live Firestore subscriptions for public documentary content
   useEffect(() => {
     const unsubArticles = onSnapshot(
-      query(collection(db, 'articles'), limit(100)),
+      query(collection(db, 'articles'), where('year', '>=', 1900), limit(100)),
       (snapshot) => {
         if (!snapshot.empty) {
           cloudHasArticlesRef.current = true;
@@ -308,7 +308,11 @@ export function useArchiveStore() {
     );
 
     const unsubCollections = onSnapshot(
-      query(collection(db, 'memoryCollections'), limit(60)),
+      query(
+        collection(db, 'memoryCollections'),
+        where('coverType', 'in', ['image', 'video']),
+        limit(60)
+      ),
       (snapshot) => {
         if (!snapshot.empty) {
           const remoteCollections = snapshot.docs
@@ -327,7 +331,7 @@ export function useArchiveStore() {
     );
 
     const unsubTapes = onSnapshot(
-      query(collection(db, 'tapes'), limit(60)),
+      query(collection(db, 'tapes'), where('durationSeconds', '>=', 1), limit(60)),
       (snapshot) => {
         if (!snapshot.empty) {
           const remoteTapes = snapshot.docs
@@ -339,25 +343,6 @@ export function useArchiveStore() {
       (error) => {
         try {
           handleFirestoreError(error, OperationType.LIST, 'tapes');
-        } catch (wrapped) {
-          console.warn(formatReadableFirestoreError(wrapped));
-        }
-      }
-    );
-
-    const unsubMedia = onSnapshot(
-      query(collection(db, 'mediaAssets'), limit(150)),
-      (snapshot) => {
-        if (!snapshot.empty) {
-          const remoteMedia = snapshot.docs
-            .map((d) => d.data() as MediaAsset)
-            .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
-          setMediaAssets(remoteMedia);
-        }
-      },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.LIST, 'mediaAssets');
         } catch (wrapped) {
           console.warn(formatReadableFirestoreError(wrapped));
         }
@@ -390,10 +375,33 @@ export function useArchiveStore() {
       unsubArticles();
       unsubCollections();
       unsubTapes();
-      unsubMedia();
       unsubHero();
     };
   }, []);
+
+  // Media Library catalog is only needed inside the Editorial Desk (saves read units for public visitors)
+  useEffect(() => {
+    if (!authReady || !isAdminAuthenticated) return;
+    const unsubMedia = onSnapshot(
+      query(collection(db, 'mediaAssets'), limit(150)),
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const remoteMedia = snapshot.docs
+            .map((d) => d.data() as MediaAsset)
+            .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
+          setMediaAssets(remoteMedia);
+        }
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'mediaAssets');
+        } catch (wrapped) {
+          console.warn(formatReadableFirestoreError(wrapped));
+        }
+      }
+    );
+    return unsubMedia;
+  }, [authReady, isAdminAuthenticated]);
 
   // Comments subscription (strictly approved-only for readers; full moderation queue for verified admin)
   useEffect(() => {

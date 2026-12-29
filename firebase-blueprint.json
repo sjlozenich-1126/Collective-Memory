@@ -60,7 +60,7 @@
         },
         "coverImage": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "coverCaption": {
           "type": "string",
@@ -71,11 +71,11 @@
         },
         "coverVideoUrl": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "coverVideoPoster": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "coverVideoCaption": {
           "type": "string",
@@ -177,11 +177,11 @@
         },
         "coverImage": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "coverVideoUrl": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "coverSensitive": {
           "type": "boolean"
@@ -260,7 +260,7 @@
         },
         "audioUrl": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 500000
         },
         "transcript": {
           "type": "array"
@@ -314,7 +314,7 @@
         },
         "url": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 400000
         },
         "caption": {
           "type": "string",

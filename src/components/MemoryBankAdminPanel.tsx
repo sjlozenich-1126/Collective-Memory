@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { ARCHIVE_MEDIA_PATHS } from '../data/seedArticles';
+import { processUploadedMediaFile } from '../lib/mediaUpload';
 import {
   ArchiveArticle,
   HeroSlide,
@@ -31,20 +32,22 @@ const TOPICS: MemoryBankTopic[] = [
   'Personal Archive',
 ];
 
-const MAX_INLINE_UPLOAD_BYTES = 180_000;
-
-function readFileAsDataUrl(file: File, onLoaded: (url: string) => void, onTooLarge?: (msg: string) => void) {
-  if (file.size > MAX_INLINE_UPLOAD_BYTES) {
-    onTooLarge?.(
-      `This file is ${Math.round(file.size / 1024)} KB. For cloud syncing across devices, host larger images/videos externally and paste the URL instead.`
-    );
-    return;
+async function uploadOptimizedFile(
+  file: File,
+  onLoaded: (url: string) => void,
+  onNotice?: (msg: string) => void
+) {
+  try {
+    const result = await processUploadedMediaFile(file, { inlineImage: true });
+    onLoaded(result.dataUrl);
+    if (result.note) {
+      onNotice?.(result.note);
+    } else if (result.originalKB > result.finalKB) {
+      onNotice?.(`Optimized "${file.name}" (${result.originalKB} KB → ${result.finalKB} KB ${result.format}) for cloud sync.`);
+    }
+  } catch (err) {
+    onNotice?.(err instanceof Error ? err.message : 'Unable to process selected file.');
   }
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (typeof reader.result === 'string') onLoaded(reader.result);
-  };
-  reader.readAsDataURL(file);
 }
 
 interface MemoryBankAdminPanelProps {
@@ -283,7 +286,8 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverImage: url }), onMessage);
+                    e.target.value = '';
+                    if (file) void uploadOptimizedFile(file, (url) => setEditing({ ...editing, coverImage: url }), onMessage);
                   }}
                 />
               </label>
@@ -308,7 +312,8 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverVideoUrl: url }), onMessage);
+                    e.target.value = '';
+                    if (file) void uploadOptimizedFile(file, (url) => setEditing({ ...editing, coverVideoUrl: url }), onMessage);
                   }}
                 />
               </label>
@@ -453,7 +458,8 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) readFileAsDataUrl(file, (url) => updateItem(idx, { url }), onMessage);
+                          e.target.value = '';
+                          if (file) void uploadOptimizedFile(file, (url) => updateItem(idx, { url }), onMessage);
                         }}
                       />
                     </label>

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ARCHIVE_MEDIA_PATHS } from '../data/seedArticles';
 import { generateWaveform } from '../data/seedTapes';
+import { processUploadedMediaFile, titleFromFilename } from '../lib/mediaUpload';
 import {
   ArchiveArticle,
   ArticleCategory,
@@ -168,6 +169,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [newMediaCategory, setNewMediaCategory] = useState('Scrapbook Collage');
   const [newMediaSensitive, setNewMediaSensitive] = useState(false);
   const [newMediaUrl, setNewMediaUrl] = useState('');
+  const [newMediaUploading, setNewMediaUploading] = useState(false);
+  const [newMediaSummary, setNewMediaSummary] = useState<string | null>(null);
 
   // Oral-history cassette tape upload form state
   const [newTapeTitle, setNewTapeTitle] = useState('');
@@ -334,36 +337,60 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     handleUpdateSection(sectionIdx, { media: currentMedia });
   };
 
-  const handleImageFileUpload = (
+  const handleImageFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    onDataUrl: (url: string) => void
+    onDataUrl: (url: string) => void,
+    options?: {
+      inlineImage?: boolean;
+      onStart?: () => void;
+      onFinish?: () => void;
+      onSummary?: (summary: string, fileName: string) => void;
+    }
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 180_000) {
-      setSaveMessage(
-        `This file is ${Math.round(file.size / 1024)} KB. For cross-device cloud sync, host larger images or videos externally and paste the URL instead.`
-      );
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onDataUrl(reader.result);
+    options?.onStart?.();
+    try {
+      const result = await processUploadedMediaFile(file, {
+        inlineImage: options?.inlineImage,
+      });
+      onDataUrl(result.dataUrl);
+      const summary = result.note
+        ? result.note
+        : result.originalKB > result.finalKB
+          ? `Ready to save · Optimized ${result.originalKB} KB → ${result.finalKB} KB (${result.format})`
+          : `Ready to save · ${result.finalKB} KB (${result.format})`;
+      options?.onSummary?.(summary, file.name);
+      if (!options?.onSummary && result.originalKB > result.finalKB) {
+        setSaveMessage(
+          `Optimized "${file.name}" (${result.originalKB} KB → ${result.finalKB} KB ${result.format}) for cloud sync.`
+        );
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setSaveMessage(err instanceof Error ? err.message : 'Unable to process selected file.');
+    } finally {
+      options?.onFinish?.();
+    }
   };
 
   const handleCreateMediaAsset = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMediaTitle.trim() || !newMediaUrl.trim()) return;
+    if (!newMediaUrl.trim()) {
+      setSaveMessage(
+        newMediaType === 'video'
+          ? 'Paste a video URL (YouTube, Vimeo, or .mp4) or upload a short clip first.'
+          : 'Upload an image from your device or paste an image link first.'
+      );
+      return;
+    }
+    const finalTitle = newMediaTitle.trim() || 'Untitled Exhibit';
     const nextCode = `EXH-${String(mediaAssets.length + 1).padStart(3, '0')}`;
     onAddMedia({
       id: `media-${Date.now()}`,
-      title: newMediaTitle.trim(),
+      title: finalTitle,
       url: newMediaUrl.trim(),
-      caption: newMediaCaption.trim() || newMediaTitle.trim(),
+      caption: newMediaCaption.trim() || finalTitle,
       exhibitCode: nextCode,
       sensitive: newMediaSensitive,
       category: newMediaCategory,
@@ -373,6 +400,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     setNewMediaTitle('');
     setNewMediaCaption('');
     setNewMediaUrl('');
+    setNewMediaSummary(null);
     setNewMediaSensitive(false);
   };
 
@@ -1338,11 +1366,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                     type="file"
                                     accept={blk.type === 'video' ? 'video/*' : 'image/*'}
                                     className="hidden"
-                                    onChange={(e) =>
-                                      handleImageFileUpload(e, (url) =>
-                                        handleUpdateSectionMedia(idx, mIdx, { url })
-                                      )
-                                    }
+                                    onChange={(e) => {
+                                      void handleImageFileUpload(
+                                        e,
+                                        (url) => handleUpdateSectionMedia(idx, mIdx, { url }),
+                                        { inlineImage: true }
+                                      );
+                                    }}
                                   />
                                 </label>
                               </div>
@@ -1524,32 +1554,93 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 className="w-full px-3.5 py-2 bg-[#0d0d0c] border border-[#ece6da]/20 text-sm font-serif text-[#ece6da]"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                <input
-                  type="text"
-                  required
-                  value={newMediaUrl}
-                  onChange={(e) => setNewMediaUrl(e.target.value)}
-                  placeholder={
-                    newMediaType === 'video'
-                      ? 'YouTube, Vimeo, or .mp4 URL...'
-                      : 'Local path or uploaded image data...'
-                  }
-                  className="px-3.5 py-2 bg-[#0d0d0c] border border-[#ece6da]/20 text-xs font-mono text-[#ece6da]"
-                />
-
-                <label className="flex items-center justify-center gap-2 px-3.5 py-2 bg-[#0d0d0c] border border-dashed border-[#ece6da]/30 text-xs font-mono text-[#ece6da] hover:border-[#c59b57] cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  {newMediaType === 'video'
-                    ? 'Upload Video From Computer'
-                    : 'Upload Image From Computer'}
+              <div className="space-y-3">
+                <label className="w-full flex flex-col items-center justify-center gap-2 px-4 py-6 bg-[#0d0d0c] border border-dashed border-[#ece6da]/30 text-center hover:border-[#c59b57] transition-colors cursor-pointer">
+                  <Upload className="w-5 h-5 text-[#c59b57]" />
+                  <span className="font-mono text-xs uppercase tracking-wider text-[#ece6da]">
+                    {newMediaUploading
+                      ? 'Optimizing image for cloud sync...'
+                      : newMediaType === 'video'
+                        ? 'Choose Short Video Clip From Device'
+                        : 'Upload Image From Computer or Phone'}
+                  </span>
+                  <span className="font-serif text-xs text-[#9c9588]">
+                    {newMediaType === 'video'
+                      ? 'Small clips under 360 KB work directly; paste a YouTube, Vimeo, or .mp4 link below for longer videos.'
+                      : 'JPG, PNG, WebP, or GIF — high-res photos are automatically resized & compressed to sync across all devices.'}
+                  </span>
                   <input
                     type="file"
                     accept={newMediaType === 'video' ? 'video/*' : 'image/*'}
                     className="hidden"
-                    onChange={(e) => handleImageFileUpload(e, (url) => setNewMediaUrl(url))}
+                    onChange={(e) => {
+                      void handleImageFileUpload(
+                        e,
+                        (url) => setNewMediaUrl(url),
+                        {
+                          onStart: () => setNewMediaUploading(true),
+                          onFinish: () => setNewMediaUploading(false),
+                          onSummary: (summary, fileName) => {
+                            setNewMediaSummary(summary);
+                            if (!newMediaTitle.trim()) {
+                              setNewMediaTitle(titleFromFilename(fileName));
+                            }
+                          },
+                        }
+                      );
+                    }}
                   />
                 </label>
+
+                {newMediaUrl && newMediaType === 'image' && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3 bg-[#0d0d0c] border border-[#ece6da]/14">
+                    <img
+                      src={newMediaUrl}
+                      alt="Upload preview"
+                      referrerPolicy="no-referrer"
+                      className="w-28 h-20 object-cover shrink-0 bg-[#151413]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-mono text-[11px] text-[#c59b57]">
+                        {newMediaSummary || 'Image selected and ready to save.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewMediaUrl('');
+                          setNewMediaSummary(null);
+                        }}
+                        className="mt-1.5 font-mono text-[11px] text-[#9c9588] hover:text-[#c83e32] cursor-pointer"
+                      >
+                        Remove selected image
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-mono text-[10px] uppercase tracking-wider text-[#847d70] mb-1">
+                    {newMediaType === 'video'
+                      ? 'Video Link (YouTube, Vimeo, or direct .mp4)'
+                      : 'Optional: Paste an image URL instead of uploading'}
+                  </label>
+                  <input
+                    type="text"
+                    value={newMediaUrl.startsWith('data:') ? '' : newMediaUrl}
+                    onChange={(e) => {
+                      setNewMediaUrl(e.target.value);
+                      setNewMediaSummary(null);
+                    }}
+                    placeholder={
+                      newMediaType === 'video'
+                        ? 'https://youtube.com/... or https://vimeo.com/...'
+                        : newMediaUrl.startsWith('data:')
+                          ? 'Image uploaded above — leave blank or paste a link to replace'
+                          : 'https://...'
+                    }
+                    className="w-full px-3.5 py-2 bg-[#0d0d0c] border border-[#ece6da]/16 text-xs font-mono text-[#ece6da]"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
@@ -1565,9 +1656,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-[#c83e32] text-white font-mono text-xs uppercase tracking-wider hover:bg-[#a93228] cursor-pointer"
+                  disabled={newMediaUploading}
+                  className="px-5 py-2.5 bg-[#c83e32] text-white font-mono text-xs uppercase tracking-wider hover:bg-[#a93228] disabled:opacity-60 cursor-pointer"
                 >
-                  Add to Media Archive
+                  {newMediaUploading ? 'Processing...' : 'Add to Media Archive'}
                 </button>
               </div>
             </form>
