@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, Cambria, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --canvas-bg: #0d0d0c;
+  --surface-primary: #151413;
+  --surface-elevated: #1c1b19;
+  --surface-paper: #eae3d2;
+  --ink-primary: #ece6da;
+  --ink-secondary: #b5aea0;
+  --ink-muted: #847d70;
+  --accent-crimson: #c83e32;
+  --accent-brass: #c59b57;
+  --hairline: rgba(236, 230, 218, 0.12);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--canvas-bg);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+}
+
+/* Subtle archival film grain overlay */
+.archival-grain {
+  background-image: radial-gradient(rgba(236, 230, 218, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Smooth compositor-only scroll reveal */
+.reveal-block {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Cinematic slow Ken Burns motion for auto-playing full-bleed slideshows */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.4%, -0.8%, 0);
+  }
+}
+
+@keyframes kenBurnsAlt {
+  0% {
+    transform: scale(1.08) translate3d(1.2%, 0, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, -0.6%, 0);
+  }
+}
+
+.hero-slide-motion-a {
+  animation: kenBurnsSlow 9s ease-out forwards;
+  will-change: transform;
+}
+
+.hero-slide-motion-b {
+  animation: kenBurnsAlt 9s ease-out forwards;
+  will-change: transform;
+}
+
+/* Linear progress rail inside auto-playing slideshow */
+@keyframes slideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.slide-progress-fill {
+  transform-origin: left center;
+  animation: slideProgress linear forwards;
+  will-change: transform;
+}
+
+/* Documentary editorial drop cap */
+.editorial-dropcap::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 3.75rem;
+  line-height: 0.86;
+  padding-right: 0.65rem;
+  padding-top: 0.25rem;
+  font-weight: 700;
+  color: #ece6da;
+}
+
+.editorial-dropcap-paper::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 3.75rem;
+  line-height: 0.86;
+  padding-right: 0.65rem;
+  padding-top: 0.25rem;
+  font-weight: 700;
+  color: #1a1816;
+}
+
+/* Balance headlines to prevent orphans */
+.headline-balance {
+  text-wrap: balance;
+}
+
+/* Tabular figures for case numbers & dates */
+.tabular-case {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Spinning cassette reel (compositor-only transform) */
+@keyframes reelSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reel-spin {
+  animation: reelSpin 3.6s linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+
+.reel-spin.is-playing {
+  animation-play-state: running;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal-block {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-slide-motion-a,
+  .hero-slide-motion-b,
+  .slide-progress-fill {
+    animation: none;
+  }
+  .reel-spin {
+    animation: none;
+  }
+}

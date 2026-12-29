@@ -1,0 +1,6 @@
+{
+  "name": "Demopocrisy — Collective Memory Archive",
+  "description": "A scrapbook-style investigative documentary examining Collective Memory and the divergence between Human Recall and System Recall across Seattle and Washington State from 2020 to 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
