@@ -42,6 +42,8 @@ async function uploadOptimizedFile(
     onLoaded(result.dataUrl);
     if (result.note) {
       onNotice?.(result.note);
+    } else if (result.storageType === 'cloud-storage') {
+      onNotice?.(`Uploaded "${file.name}" (${result.finalKB} KB ${result.format}) to Cloud Storage at original quality.`);
     } else if (result.originalKB > result.finalKB) {
       onNotice?.(`Optimized "${file.name}" (${result.originalKB} KB → ${result.finalKB} KB ${result.format}) for cloud sync.`);
     }

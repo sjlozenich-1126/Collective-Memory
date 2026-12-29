@@ -60,7 +60,7 @@
         },
         "coverImage": {
           "type": "string",
-          "maxLength": 400000
+          "maxLength": 820000
         },
         "coverCaption": {
           "type": "string",
@@ -75,7 +75,7 @@
         },
         "coverVideoPoster": {
           "type": "string",
-          "maxLength": 400000
+          "maxLength": 820000
         },
         "coverVideoCaption": {
           "type": "string",
@@ -177,7 +177,7 @@
         },
         "coverImage": {
           "type": "string",
-          "maxLength": 400000
+          "maxLength": 820000
         },
         "coverVideoUrl": {
           "type": "string",
@@ -314,7 +314,7 @@
         },
         "url": {
           "type": "string",
-          "maxLength": 400000
+          "maxLength": 820000
         },
         "caption": {
           "type": "string",

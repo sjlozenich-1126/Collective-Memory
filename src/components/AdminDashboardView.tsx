@@ -358,14 +358,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       onDataUrl(result.dataUrl);
       const summary = result.note
         ? result.note
-        : result.originalKB > result.finalKB
-          ? `Ready to save · Optimized ${result.originalKB} KB → ${result.finalKB} KB (${result.format})`
-          : `Ready to save · ${result.finalKB} KB (${result.format})`;
+        : result.storageType === 'cloud-storage'
+          ? `Uploaded to Cloud Storage · ${result.finalKB} KB (${result.format}, original quality)`
+          : result.originalKB > result.finalKB
+            ? `Ready to save · Optimized ${result.originalKB} KB → ${result.finalKB} KB (${result.format})`
+            : `Ready to save · ${result.finalKB} KB (${result.format})`;
       options?.onSummary?.(summary, file.name);
-      if (!options?.onSummary && result.originalKB > result.finalKB) {
-        setSaveMessage(
-          `Optimized "${file.name}" (${result.originalKB} KB → ${result.finalKB} KB ${result.format}) for cloud sync.`
-        );
+      if (!options?.onSummary) {
+        if (result.storageType === 'cloud-storage') {
+          setSaveMessage(
+            `Uploaded "${file.name}" (${result.finalKB} KB ${result.format}) to Firebase Cloud Storage at full quality.`
+          );
+        } else if (result.originalKB > result.finalKB) {
+          setSaveMessage(
+            `Optimized "${file.name}" (${result.originalKB} KB → ${result.finalKB} KB ${result.format}) for cloud sync.`
+          );
+        }
       }
     } catch (err) {
       setSaveMessage(err instanceof Error ? err.message : 'Unable to process selected file.');
@@ -1559,15 +1567,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <Upload className="w-5 h-5 text-[#c59b57]" />
                   <span className="font-mono text-xs uppercase tracking-wider text-[#ece6da]">
                     {newMediaUploading
-                      ? 'Optimizing image for cloud sync...'
+                      ? 'Uploading file to cloud storage...'
                       : newMediaType === 'video'
-                        ? 'Choose Short Video Clip From Device'
-                        : 'Upload Image From Computer or Phone'}
+                        ? 'Upload Video From Computer or Phone'
+                        : 'Upload Image or Animated GIF'}
                   </span>
                   <span className="font-serif text-xs text-[#9c9588]">
                     {newMediaType === 'video'
-                      ? 'Small clips under 360 KB work directly; paste a YouTube, Vimeo, or .mp4 link below for longer videos.'
-                      : 'JPG, PNG, WebP, or GIF — high-res photos are automatically resized & compressed to sync across all devices.'}
+                      ? 'Videos up to 50 MB upload directly when Firebase Storage is enabled; or paste a YouTube, Vimeo, or .mp4 link below.'
+                      : 'Animated GIFs always stay animated. JPG, PNG, WebP, and GIF upload at full quality once Firebase Storage is enabled (GIFs up to ~600 KB also save directly).'}
                   </span>
                   <input
                     type="file"

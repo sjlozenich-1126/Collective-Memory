@@ -87,11 +87,11 @@ service cloud.firestore {
         && data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 180
         && data.featuredTier in ['lead', 'secondary', 'archive']
         && data.excerpt is string && data.excerpt.size() <= 1200
-        && isSafeUrl(data.coverImage, 400000)
+        && isSafeUrl(data.coverImage, 820000)
         && data.coverCaption is string && data.coverCaption.size() <= 600
         && isOptionalBool(data, 'coverSensitive')
         && isOptionalString(data, 'coverVideoUrl', 400000)
-        && isOptionalString(data, 'coverVideoPoster', 400000)
+        && isOptionalString(data, 'coverVideoPoster', 820000)
         && isOptionalString(data, 'coverVideoCaption', 600)
         && data.triggerWarning is map
         && data.divergence is map
@@ -131,7 +131,7 @@ service cloud.firestore {
         && data.shortDescription is string && data.shortDescription.size() <= 600
         && data.narrativeIntro is string && data.narrativeIntro.size() <= 4000
         && data.coverType in ['image', 'video']
-        && isSafeUrl(data.coverImage, 400000)
+        && isSafeUrl(data.coverImage, 820000)
         && isOptionalString(data, 'coverVideoUrl', 400000)
         && isOptionalBool(data, 'coverSensitive')
         && isOptionalString(data, 'linkedArticleId', 128)
@@ -184,7 +184,7 @@ service cloud.firestore {
         ])
         && isValidId(data.id) && data.id == docId
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
-        && isSafeUrl(data.url, 400000)
+        && isSafeUrl(data.url, 820000)
         && data.caption is string && data.caption.size() <= 600
         && data.exhibitCode is string && data.exhibitCode.size() >= 1 && data.exhibitCode.size() <= 40
         && data.sensitive is bool
