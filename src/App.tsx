@@ -3,6 +3,7 @@ import { WifiOff } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { ArticleReaderView } from './components/ArticleReaderView';
 import { CassettePlayerWidget } from './components/CassettePlayerWidget';
+import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { FrameworkView } from './components/FrameworkView';
 import { HomeView } from './components/HomeView';
 import { MemoryBankView } from './components/MemoryBankView';
@@ -48,12 +49,12 @@ export default function App() {
       : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0d0d0c] text-[#ece6da]">
+    <FirebaseErrorBoundary>
+      <div className="min-h-screen flex flex-col bg-[#0d0d0c] text-[#ece6da]">
       <Navbar
         route={route}
         onNavigate={navigate}
         savedCount={store.bookmarkedIds.length}
-        isAdminAuthenticated={store.isAdminAuthenticated}
       />
 
       {/* Quiet Offline Reading Mode Banner (only shown when explicitly active or browser offline) */}
@@ -75,6 +76,34 @@ export default function App() {
                 Return to Full Archive
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Quiet cloud sync notice for non-admin routes (e.g., reader comment notice) */}
+      {route.view !== 'admin' && store.cloudSyncNotice && (
+        <div
+          className={`border-b px-5 sm:px-8 py-2.5 ${
+            store.cloudSyncNotice.type === 'error'
+              ? 'bg-[#1b1413] border-[#c83e32]/35'
+              : 'bg-[#151814] border-[#c59b57]/35'
+          }`}
+        >
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+            <span
+              className={
+                store.cloudSyncNotice.type === 'error' ? 'text-[#e07a71]' : 'text-[#c59b57]'
+              }
+            >
+              {store.cloudSyncNotice.text}
+            </span>
+            <button
+              type="button"
+              onClick={store.clearCloudSyncNotice}
+              className="underline text-[#b5aea0] hover:text-[#ece6da] cursor-pointer"
+            >
+              Dismiss
+            </button>
           </div>
         </div>
       )}
@@ -144,14 +173,21 @@ export default function App() {
 
         {route.view === 'admin' && (
           <AdminDashboardView
+            authReady={store.authReady}
+            currentUser={store.currentUser}
+            authError={store.authError}
             isAuthenticated={store.isAdminAuthenticated}
+            cloudHasArticles={store.cloudHasArticles}
+            isSyncingStarter={store.isSyncingStarter}
+            cloudSyncNotice={store.cloudSyncNotice}
+            onClearCloudSyncNotice={store.clearCloudSyncNotice}
             articles={store.articles}
             comments={store.comments}
             mediaAssets={store.mediaAssets}
             tapes={store.tapes}
             memoryCollections={store.memoryCollections}
             heroSlideshow={store.heroSlideshow}
-            onLogin={store.loginAdmin}
+            onLoginWithGoogle={store.loginAdminWithGoogle}
             onLogout={store.logoutAdmin}
             onUpsertArticle={store.upsertArticle}
             onDeleteArticle={store.deleteArticle}
@@ -167,14 +203,14 @@ export default function App() {
             onDeleteCollection={store.deleteMemoryCollection}
             onOpenCollection={(id) => openCollection(id)}
             onUpdateHeroSlideshow={store.updateHeroSlideshow}
-            onResetArchive={store.resetArchiveToDefault}
+            onSyncStarterToCloud={store.syncStarterToCloud}
           />
         )}
       </div>
 
       {/* Quiet Editorial Footer (extra bottom padding clears docked cassette bar) */}
       <footer className="border-t border-[#ece6da]/12 bg-[#0b0b0a] pb-16">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 pt-10 pb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <p className="font-display text-lg uppercase tracking-[0.08em] text-[#ece6da]">
               Demopocrisy · Collective Memory Archive
@@ -221,14 +257,20 @@ export default function App() {
             >
               Offline Library
             </button>
-            <button
-              type="button"
-              onClick={() => navigate({ view: 'admin' })}
-              className="hover:text-[#c59b57] transition-colors cursor-pointer"
-            >
-              Editorial Desk
-            </button>
           </div>
+        </div>
+
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-10 pb-6 pt-3 border-t border-[#ece6da]/6 flex items-center justify-between gap-4">
+          <span className="font-mono text-[10px] tracking-wider text-[#5f594f]">
+            2020–2026 Archive
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'admin' })}
+            className="font-mono text-[10px] tracking-wider text-[#666056] hover:text-[#c59b57] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {store.isAdminAuthenticated ? 'Editorial Desk (Open)' : 'Editorial Desk'}
+          </button>
         </div>
       </footer>
 
@@ -239,6 +281,7 @@ export default function App() {
         onOpenArticle={openArticle}
         tapeRequest={tapeRequest}
       />
-    </div>
+      </div>
+    </FirebaseErrorBoundary>
   );
 }

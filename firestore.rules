@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Hardened Helpers ----------
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'demopocrisyrepository@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedOwner() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    function isSafeUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+
+    function isValidArticle(data, docId) {
+      return data.keys().hasAll([
+          'id', 'slug', 'chapterIndex', 'title', 'subtitle', 'category',
+          'dateLabel', 'year', 'readMinutes', 'featuredTier', 'excerpt',
+          'coverImage', 'coverCaption', 'triggerWarning', 'divergence',
+          'sections', 'relatedIds', 'author', 'updatedAt', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'chapterIndex', 'title', 'subtitle', 'category',
+          'caseNumber', 'dateLabel', 'year', 'readMinutes', 'featuredTier',
+          'excerpt', 'coverImage', 'coverCaption', 'coverSensitive',
+          'coverVideoUrl', 'coverVideoPoster', 'coverVideoCaption',
+          'triggerWarning', 'divergence', 'sections', 'relatedIds',
+          'author', 'updatedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
+        && data.chapterIndex is string && data.chapterIndex.size() >= 1 && data.chapterIndex.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.subtitle is string && data.subtitle.size() <= 400
+        && data.category in [
+          'Personal Narrative',
+          'Arrest Dossier',
+          'Extremism & Militias',
+          'Institutional Analysis',
+          'Housing & Civil'
+        ]
+        && isOptionalString(data, 'caseNumber', 80)
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80
+        && data.year is number && data.year >= 1900 && data.year <= 2100
+        && data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 180
+        && data.featuredTier in ['lead', 'secondary', 'archive']
+        && data.excerpt is string && data.excerpt.size() <= 1200
+        && isSafeUrl(data.coverImage, 2000)
+        && data.coverCaption is string && data.coverCaption.size() <= 600
+        && isOptionalBool(data, 'coverSensitive')
+        && isOptionalString(data, 'coverVideoUrl', 2000)
+        && isOptionalString(data, 'coverVideoPoster', 2000)
+        && isOptionalString(data, 'coverVideoCaption', 600)
+        && data.triggerWarning is map
+        && data.divergence is map
+        && data.sections is list && data.sections.size() <= 40
+        && data.sections.size() > 0 && data.sections[0] is map
+        && data.relatedIds is list && data.relatedIds.size() <= 20
+        && (data.relatedIds.size() == 0 || data.relatedIds[0] is string)
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 120
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidMemoryCollection(data, docId) {
+      return data.keys().hasAll([
+          'id', 'title', 'topic', 'dateRange', 'shortDescription',
+          'narrativeIntro', 'coverType', 'coverImage', 'items',
+          'updatedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'topic', 'dateRange', 'shortDescription',
+          'narrativeIntro', 'coverType', 'coverImage', 'coverVideoUrl',
+          'coverSensitive', 'linkedArticleId', 'items', 'updatedAt',
+          'updatedBy', 'serverUpdatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.topic in [
+          'COVID-19',
+          'BLM & CHOP',
+          'Extremism',
+          'Media & Propaganda',
+          'Housing & Courts',
+          'Personal Archive'
+        ]
+        && data.dateRange is string && data.dateRange.size() >= 1 && data.dateRange.size() <= 80
+        && data.shortDescription is string && data.shortDescription.size() <= 600
+        && data.narrativeIntro is string && data.narrativeIntro.size() <= 4000
+        && data.coverType in ['image', 'video']
+        && isSafeUrl(data.coverImage, 2000)
+        && isOptionalString(data, 'coverVideoUrl', 2000)
+        && isOptionalBool(data, 'coverSensitive')
+        && isOptionalString(data, 'linkedArticleId', 128)
+        && data.items is list && data.items.size() <= 60
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidTape(data, docId) {
+      return data.keys().hasAll([
+          'id', 'tapeCode', 'title', 'speaker', 'speakerRole', 'dateLabel',
+          'durationSeconds', 'transcript', 'waveform', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tapeCode', 'title', 'speaker', 'speakerRole', 'dateLabel',
+          'caseNumber', 'durationSeconds', 'audioUrl', 'transcript',
+          'linkedArticleId', 'waveform', 'isCustom', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && data.tapeCode is string && data.tapeCode.size() >= 1 && data.tapeCode.size() <= 40
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.speaker is string && data.speaker.size() >= 1 && data.speaker.size() <= 120
+        && data.speakerRole is string && data.speakerRole.size() <= 160
+        && data.dateLabel is string && data.dateLabel.size() <= 80
+        && isOptionalString(data, 'caseNumber', 80)
+        && data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 14400
+        && isOptionalString(data, 'audioUrl', 2000)
+        && data.transcript is list && data.transcript.size() <= 200
+        && (data.transcript.size() == 0 || data.transcript[0] is map)
+        && isOptionalString(data, 'linkedArticleId', 128)
+        && data.waveform is list && data.waveform.size() <= 200
+        && (data.waveform.size() == 0 || data.waveform[0] is number)
+        && isOptionalBool(data, 'isCustom')
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidMediaAsset(data, docId) {
+      return data.keys().hasAll([
+          'id', 'title', 'url', 'caption', 'exhibitCode', 'sensitive',
+          'category', 'addedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'url', 'caption', 'exhibitCode', 'sensitive',
+          'category', 'mediaType', 'addedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isSafeUrl(data.url, 2000)
+        && data.caption is string && data.caption.size() <= 600
+        && data.exhibitCode is string && data.exhibitCode.size() >= 1 && data.exhibitCode.size() <= 40
+        && data.sensitive is bool
+        && data.category is string && data.category.size() <= 80
+        && (!('mediaType' in data) || data.mediaType in ['image', 'video'])
+        && data.addedAt is string && data.addedAt.size() >= 1 && data.addedAt.size() <= 40
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidHeroSlideshow(data) {
+      return data.keys().hasAll([
+          'mode', 'embedUrl', 'intervalSeconds', 'slides', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mode', 'embedUrl', 'intervalSeconds', 'slides', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && data.mode in ['builtin', 'embed']
+        && data.embedUrl is string && data.embedUrl.size() <= 2000
+        && data.intervalSeconds is number && data.intervalSeconds >= 2 && data.intervalSeconds <= 60
+        && data.slides is list && data.slides.size() <= 30
+        && (data.slides.size() == 0 || data.slides[0] is map)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidComment(data, docId) {
+      return data.keys().hasAll([
+          'id', 'articleId', 'authorName', 'content', 'createdAt',
+          'status', 'serverCreatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'articleId', 'authorName', 'authorRole', 'content',
+          'createdAt', 'status', 'serverCreatedAt'
+        ])
+        && isValidId(data.id) && data.id == docId
+        && isValidId(data.articleId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isOptionalString(data, 'authorRole', 100)
+        && data.content is string && data.content.size() >= 2 && data.content.size() <= 2000
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.status in ['approved', 'pending', 'hidden']
+        && data.serverCreatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data, docId) {
+      return data.keys().hasAll(['uid', 'role', 'addedAt', 'addedBy'])
+        && data.keys().hasOnly(['uid', 'role', 'addedAt', 'addedBy'])
+        && isValidId(data.uid) && data.uid == docId
+        && data.role == 'admin'
+        && data.addedAt == request.time
+        && data.addedBy is string && data.addedBy == request.auth.uid && data.addedBy.size() <= 128;
+    }
+
+    // ---------- Collections ----------
+
+    // 1. Articles (public documentary archive, admin-curated)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if resource.data.title is string;
+      allow create: if isSignedIn() && isValidId(articleId) && isValidArticle(incoming(), articleId) && isAdmin();
+      allow update: if isSignedIn() && isValidId(articleId) && isValidArticle(incoming(), articleId)
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'chapterIndex', 'title', 'subtitle', 'category', 'caseNumber',
+          'dateLabel', 'year', 'readMinutes', 'featuredTier', 'excerpt',
+          'coverImage', 'coverCaption', 'coverSensitive', 'coverVideoUrl',
+          'coverVideoPoster', 'coverVideoCaption', 'triggerWarning',
+          'divergence', 'sections', 'relatedIds', 'author', 'updatedAt',
+          'updatedBy', 'serverUpdatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(articleId) && isAdmin();
+    }
+
+    // 2. Memory Bank Collections (public visual gallery, admin-curated)
+    match /memoryCollections/{collectionId} {
+      allow get: if isValidId(collectionId);
+      allow list: if resource.data.title is string;
+      allow create: if isSignedIn() && isValidId(collectionId) && isValidMemoryCollection(incoming(), collectionId) && isAdmin();
+      allow update: if isSignedIn() && isValidId(collectionId) && isValidMemoryCollection(incoming(), collectionId)
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'topic', 'dateRange', 'shortDescription', 'narrativeIntro',
+          'coverType', 'coverImage', 'coverVideoUrl', 'coverSensitive',
+          'linkedArticleId', 'items', 'updatedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(collectionId) && isAdmin();
+    }
+
+    // 3. Oral History Cassette Tapes (public audio/transcripts, admin-curated)
+    match /tapes/{tapeId} {
+      allow get: if isValidId(tapeId);
+      allow list: if resource.data.title is string;
+      allow create: if isSignedIn() && isValidId(tapeId) && isValidTape(incoming(), tapeId) && isAdmin();
+      allow update: if isSignedIn() && isValidId(tapeId) && isValidTape(incoming(), tapeId)
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tapeCode', 'title', 'speaker', 'speakerRole', 'dateLabel',
+          'caseNumber', 'durationSeconds', 'audioUrl', 'transcript',
+          'linkedArticleId', 'waveform', 'isCustom', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(tapeId) && isAdmin();
+    }
+
+    // 4. Media Library Exhibit Catalog (public URL metadata, admin-curated)
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if resource.data.url is string;
+      allow create: if isSignedIn() && isValidId(assetId) && isValidMediaAsset(incoming(), assetId) && isAdmin();
+      allow update: if isSignedIn() && isValidId(assetId) && isValidMediaAsset(incoming(), assetId)
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'url', 'caption', 'exhibitCode', 'sensitive', 'category',
+          'mediaType', 'addedAt', 'updatedBy', 'serverUpdatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(assetId) && isAdmin();
+    }
+
+    // 5. Settings (heroSlideshow config)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'heroSlideshow';
+      allow create: if isSignedIn() && settingId == 'heroSlideshow' && isValidHeroSlideshow(incoming()) && isAdmin();
+      allow update: if isSignedIn() && settingId == 'heroSlideshow' && isValidHeroSlideshow(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mode', 'embedUrl', 'intervalSeconds', 'slides', 'updatedBy',
+          'serverUpdatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 6. Reader Comments (public submits pending notes & reads approved; admin moderates all)
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId) && (existing().status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(commentId)
+        && isValidComment(incoming(), commentId)
+        && incoming().serverCreatedAt == request.time
+        && (
+          (incoming().status == 'pending' && exists(/databases/$(database)/documents/articles/$(incoming().articleId)))
+          || isAdmin()
+        );
+      allow update: if isSignedIn()
+        && isValidId(commentId)
+        && isValidComment(incoming(), commentId)
+        && incoming().id == existing().id
+        && incoming().articleId == existing().articleId
+        && incoming().createdAt == existing().createdAt
+        && incoming().serverCreatedAt == existing().serverCreatedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(commentId) && isAdmin();
+    }
+
+    // 7. Admin Registry (managed exclusively by bootstrapped archive owner)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isBootstrappedOwner());
+      allow list: if isSignedIn() && isBootstrappedOwner();
+      allow create: if isSignedIn() && isValidId(uid) && isValidAdminMember(incoming(), uid) && isBootstrappedOwner();
+      allow update: if isSignedIn() && isValidId(uid) && isValidAdminMember(incoming(), uid)
+        && incoming().uid == existing().uid
+        && isBootstrappedOwner();
+      allow delete: if isSignedIn() && isValidId(uid) && isBootstrappedOwner();
+    }
+  }
+}

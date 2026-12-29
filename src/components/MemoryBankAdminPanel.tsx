@@ -31,7 +31,15 @@ const TOPICS: MemoryBankTopic[] = [
   'Personal Archive',
 ];
 
-function readFileAsDataUrl(file: File, onLoaded: (url: string) => void) {
+const MAX_INLINE_UPLOAD_BYTES = 180_000;
+
+function readFileAsDataUrl(file: File, onLoaded: (url: string) => void, onTooLarge?: (msg: string) => void) {
+  if (file.size > MAX_INLINE_UPLOAD_BYTES) {
+    onTooLarge?.(
+      `This file is ${Math.round(file.size / 1024)} KB. For cloud syncing across devices, host larger images/videos externally and paste the URL instead.`
+    );
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => {
     if (typeof reader.result === 'string') onLoaded(reader.result);
@@ -275,7 +283,7 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverImage: url }));
+                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverImage: url }), onMessage);
                   }}
                 />
               </label>
@@ -300,7 +308,7 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverVideoUrl: url }));
+                    if (file) readFileAsDataUrl(file, (url) => setEditing({ ...editing, coverVideoUrl: url }), onMessage);
                   }}
                 />
               </label>
@@ -445,7 +453,7 @@ export const MemoryBankAdminPanel: React.FC<MemoryBankAdminPanelProps> = ({
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) readFileAsDataUrl(file, (url) => updateItem(idx, { url }));
+                          if (file) readFileAsDataUrl(file, (url) => updateItem(idx, { url }), onMessage);
                         }}
                       />
                     </label>

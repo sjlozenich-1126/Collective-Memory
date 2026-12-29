@@ -1,0 +1,507 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "An investigative documentary chapter or arrest dossier published to the Collective Memory Archive.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "chapterIndex": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Personal Narrative",
+            "Arrest Dossier",
+            "Extremism & Militias",
+            "Institutional Analysis",
+            "Housing & Civil"
+          ]
+        },
+        "caseNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "year": {
+          "type": "number"
+        },
+        "readMinutes": {
+          "type": "number"
+        },
+        "featuredTier": {
+          "type": "string",
+          "enum": ["lead", "secondary", "archive"]
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coverCaption": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "coverSensitive": {
+          "type": "boolean"
+        },
+        "coverVideoUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coverVideoPoster": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coverVideoCaption": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "triggerWarning": {
+          "type": "object"
+        },
+        "divergence": {
+          "type": "object"
+        },
+        "sections": {
+          "type": "array"
+        },
+        "relatedIds": {
+          "type": "array"
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "chapterIndex",
+        "title",
+        "subtitle",
+        "category",
+        "dateLabel",
+        "year",
+        "readMinutes",
+        "featuredTier",
+        "excerpt",
+        "coverImage",
+        "coverCaption",
+        "triggerWarning",
+        "divergence",
+        "sections",
+        "relatedIds",
+        "author",
+        "updatedAt",
+        "updatedBy",
+        "serverUpdatedAt"
+      ]
+    },
+    "MemoryCollection": {
+      "title": "MemoryCollection",
+      "description": "A curated visual Memory Bank collection grouping imagery, videos, slideshows, and narrative notes by topic.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "COVID-19",
+            "BLM & CHOP",
+            "Extremism",
+            "Media & Propaganda",
+            "Housing & Courts",
+            "Personal Archive"
+          ]
+        },
+        "dateRange": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "narrativeIntro": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "coverType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coverVideoUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "coverSensitive": {
+          "type": "boolean"
+        },
+        "linkedArticleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "items": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "topic",
+        "dateRange",
+        "shortDescription",
+        "narrativeIntro",
+        "coverType",
+        "coverImage",
+        "items",
+        "updatedAt",
+        "updatedBy",
+        "serverUpdatedAt"
+      ]
+    },
+    "OralHistoryTape": {
+      "title": "OralHistoryTape",
+      "description": "An oral-history cassette recording with waveform data and synced transcript cues.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tapeCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "speaker": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "speakerRole": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "dateLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "caseNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "audioUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "transcript": {
+          "type": "array"
+        },
+        "linkedArticleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "waveform": {
+          "type": "array"
+        },
+        "isCustom": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "tapeCode",
+        "title",
+        "speaker",
+        "speakerRole",
+        "dateLabel",
+        "durationSeconds",
+        "transcript",
+        "waveform",
+        "updatedBy",
+        "serverUpdatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Cataloged image or video exhibit metadata referencing a static or externally hosted URL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "exhibitCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sensitive": {
+          "type": "boolean"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "addedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url",
+        "caption",
+        "exhibitCode",
+        "sensitive",
+        "category",
+        "addedAt",
+        "updatedBy",
+        "serverUpdatedAt"
+      ]
+    },
+    "HeroSlideshow": {
+      "title": "HeroSlideshow",
+      "description": "Landing page hero slideshow configuration (built-in auto-playing slides or external embed).",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["builtin", "embed"]
+        },
+        "embedUrl": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "intervalSeconds": {
+          "type": "number"
+        },
+        "slides": {
+          "type": "array"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mode",
+        "embedUrl",
+        "intervalSeconds",
+        "slides",
+        "updatedBy",
+        "serverUpdatedAt"
+      ]
+    },
+    "ReaderComment": {
+      "title": "ReaderComment",
+      "description": "Reader note attached to an archive article. Public reads are strictly limited to approved comments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "articleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["approved", "pending", "hidden"]
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "articleId",
+        "authorName",
+        "content",
+        "createdAt",
+        "status",
+        "serverCreatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Editorial Desk administrator entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["uid", "role", "addedAt", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Publicly readable documentary chapters and dossiers; writes restricted to verified admins."
+    },
+    "/memoryCollections/{collectionId}": {
+      "schema": { "$ref": "#/entities/MemoryCollection" },
+      "description": "Publicly readable visual Memory Bank collections; writes restricted to verified admins."
+    },
+    "/tapes/{tapeId}": {
+      "schema": { "$ref": "#/entities/OralHistoryTape" },
+      "description": "Publicly readable oral-history cassette tapes and transcripts; writes restricted to verified admins."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Publicly readable cataloged image/video exhibits; writes restricted to verified admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/HeroSlideshow" },
+      "description": "Publicly readable archive settings (heroSlideshow); writes restricted to verified admins."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ReaderComment" },
+      "description": "Reader notes. Public can create pending notes and read approved notes; admins moderate and delete."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Editorial Desk admin membership list managed exclusively by the bootstrapped archive owner."
+    }
+  }
+}

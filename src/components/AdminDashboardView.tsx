@@ -30,18 +30,26 @@ import {
   OralHistoryTape,
   ReaderComment,
 } from '../types/archive';
+import { AuthUserSummary, CloudSyncNotice } from '../hooks/useArchiveStore';
 import { HeroSlideshowAdminPanel, MemoryBankAdminPanel } from './MemoryBankAdminPanel';
 
 interface AdminDashboardViewProps {
+  authReady: boolean;
+  currentUser: AuthUserSummary | null;
+  authError: string | null;
   isAuthenticated: boolean;
+  cloudHasArticles: boolean | null;
+  isSyncingStarter: boolean;
+  cloudSyncNotice: CloudSyncNotice | null;
+  onClearCloudSyncNotice: () => void;
   articles: ArchiveArticle[];
   comments: ReaderComment[];
   mediaAssets: MediaAsset[];
   tapes: OralHistoryTape[];
   memoryCollections: MemoryBankCollection[];
   heroSlideshow: HeroSlideshowConfig;
-  onLogin: (email: string, password: string) => boolean;
-  onLogout: () => void;
+  onLoginWithGoogle: () => Promise<boolean>;
+  onLogout: () => Promise<void>;
   onUpsertArticle: (article: ArchiveArticle) => void;
   onDeleteArticle: (articleId: string) => void;
   onOpenArticle: (articleId: string) => void;
@@ -56,7 +64,7 @@ interface AdminDashboardViewProps {
   onDeleteCollection: (collectionId: string) => void;
   onOpenCollection: (collectionId: string) => void;
   onUpdateHeroSlideshow: (config: HeroSlideshowConfig) => void;
-  onResetArchive: () => void;
+  onSyncStarterToCloud: () => Promise<void>;
 }
 
 const CATEGORIES: ArticleCategory[] = [
@@ -112,14 +120,21 @@ function createEmptyArticle(): ArchiveArticle {
 }
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
+  authReady,
+  currentUser,
+  authError,
   isAuthenticated,
+  cloudHasArticles,
+  isSyncingStarter,
+  cloudSyncNotice,
+  onClearCloudSyncNotice,
   articles,
   comments,
   mediaAssets,
   tapes,
   memoryCollections,
   heroSlideshow,
-  onLogin,
+  onLoginWithGoogle,
   onLogout,
   onUpsertArticle,
   onDeleteArticle,
@@ -135,11 +150,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onDeleteCollection,
   onOpenCollection,
   onUpdateHeroSlideshow,
-  onResetArchive,
+  onSyncStarterToCloud,
 }) => {
-  const [email, setEmail] = useState('admin@demopocrisy.org');
-  const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<
     'articles' | 'memory-bank' | 'hero' | 'media' | 'tapes' | 'comments'
@@ -180,14 +193,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     return comments.filter((c) => c.status === commentFilter);
   }, [comments, commentFilter]);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = onLogin(email, password);
-    if (!ok) {
-      setLoginError('Invalid credentials. Use admin@demopocrisy.org and password archive2026.');
-    } else {
-      setLoginError(null);
-      setPassword('');
+  const handleGoogleSignIn = async () => {
+    setSigningIn(true);
+    try {
+      await onLoginWithGoogle();
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -329,6 +340,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 180_000) {
+      setSaveMessage(
+        `This file is ${Math.round(file.size / 1024)} KB. For cross-device cloud sync, host larger images or videos externally and paste the URL instead.`
+      );
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -374,54 +391,39 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             Admin Sign In
           </h1>
           <p className="font-serif text-sm text-[#b5aea0] mt-2 leading-relaxed">
-            Sign in to publish new investigative dossiers, update arrest narratives, upload
-            scrapbook imagery, and moderate reader notes.
+            Sign in with the archive owner Google account to publish new dossiers, update
+            Memory Bank collections, and moderate reader notes across all browsers and mobile.
           </p>
 
-          <form onSubmit={handleLoginSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9c9588] mb-1.5">
-                Editorial Email
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-[#0d0d0c] border border-[#ece6da]/20 text-sm font-mono text-[#ece6da] focus:outline-none focus:border-[#c59b57]"
-              />
+          {authError && (
+            <div className="mt-5 p-3.5 bg-[#1f1413] border border-[#c83e32]/45">
+              <p className="font-mono text-xs text-[#e07a71] leading-relaxed">{authError}</p>
             </div>
+          )}
 
-            <div>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9c9588] mb-1.5">
-                Passphrase
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter editorial passphrase"
-                className="w-full px-3.5 py-2.5 bg-[#0d0d0c] border border-[#ece6da]/20 text-sm font-mono text-[#ece6da] focus:outline-none focus:border-[#c59b57]"
-              />
-            </div>
-
-            {loginError && (
-              <p className="font-mono text-xs text-[#c83e32] leading-relaxed">{loginError}</p>
-            )}
-
+          <div className="mt-6 space-y-3">
             <button
-              type="submit"
-              className="w-full py-3 bg-[#c83e32] text-white font-mono text-xs uppercase tracking-widest hover:bg-[#a93228] transition-colors cursor-pointer"
+              type="button"
+              disabled={!authReady || signingIn}
+              onClick={handleGoogleSignIn}
+              className="w-full py-3 bg-[#c83e32] text-white font-mono text-xs uppercase tracking-widest hover:bg-[#a93228] disabled:opacity-60 transition-colors cursor-pointer"
             >
-              Unlock Editorial Desk
+              {!authReady
+                ? 'Checking session...'
+                : signingIn
+                  ? 'Opening Google Sign-In...'
+                  : 'Sign In with Google'}
             </button>
-          </form>
 
-          <div className="mt-6 pt-5 border-t border-[#ece6da]/10 font-mono text-[11px] text-[#847d70] space-y-1">
-            <p className="text-[#c59b57]">Archive Owner Credentials:</p>
-            <p>Email: admin@demopocrisy.org (or demopocrisyrepository@gmail.com)</p>
-            <p>Passphrase: archive2026</p>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full py-2.5 border border-[#ece6da]/18 text-[#b5aea0] font-mono text-xs uppercase tracking-wider hover:text-[#ece6da] hover:border-[#ece6da]/40 transition-colors cursor-pointer"
+              >
+                Sign out ({currentUser.email || 'Account'})
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -441,16 +443,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase text-[#ece6da] mt-1.5">
                 Archive Management &amp; Comment Moderation
               </h1>
+              {currentUser?.email && (
+                <p className="font-mono text-[11px] text-[#847d70] mt-2">
+                  Signed in as {currentUser.email}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={onResetArchive}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#ece6da]/18 text-xs font-mono uppercase tracking-wider text-[#b5aea0] hover:text-[#ece6da] transition-colors cursor-pointer"
+                disabled={isSyncingStarter}
+                onClick={onSyncStarterToCloud}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-mono uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-60 ${
+                  cloudHasArticles === false
+                    ? 'border-[#c59b57] bg-[#c59b57]/12 text-[#c59b57] hover:bg-[#c59b57]/20'
+                    : 'border-[#ece6da]/18 text-[#b5aea0] hover:text-[#ece6da]'
+                }`}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Reset Seed Data
+                {isSyncingStarter ? 'Syncing...' : 'Sync Starter Archive'}
               </button>
 
               <button
@@ -564,6 +576,47 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       </section>
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
+        {cloudHasArticles === false && (
+          <div className="mb-6 p-4 bg-[#1a1712] border border-[#c59b57]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="font-serif text-sm text-[#e5dccb]">
+              Your cloud database is empty. Click <strong className="font-semibold text-[#c59b57]">Sync Starter Archive</strong> once to publish the built-in chapters, Memory Bank collections, slides, and tapes so every browser and phone reads from cloud storage.
+            </p>
+            <button
+              type="button"
+              disabled={isSyncingStarter}
+              onClick={onSyncStarterToCloud}
+              className="px-4 py-2 bg-[#c59b57] text-[#141312] font-mono text-xs uppercase tracking-wider hover:bg-[#d5ae6e] transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              {isSyncingStarter ? 'Syncing...' : 'Publish Starter Archive'}
+            </button>
+          </div>
+        )}
+
+        {cloudSyncNotice && (
+          <div
+            className={`mb-6 p-4 flex items-center justify-between gap-4 border ${
+              cloudSyncNotice.type === 'error'
+                ? 'bg-[#1e1413] border-[#c83e32]/50'
+                : 'bg-[#151814] border-[#c59b57]/45'
+            }`}
+          >
+            <p
+              className={`font-mono text-xs ${
+                cloudSyncNotice.type === 'error' ? 'text-[#e07a71]' : 'text-[#c59b57]'
+              }`}
+            >
+              {cloudSyncNotice.text}
+            </p>
+            <button
+              type="button"
+              onClick={onClearCloudSyncNotice}
+              className="font-mono text-xs text-[#9c9588] hover:text-[#ece6da] cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {saveMessage && (
           <div className="mb-6 p-4 bg-[#171614] border border-[#c59b57]/50 flex items-center justify-between">
             <p className="font-mono text-xs text-[#c59b57]">{saveMessage}</p>
